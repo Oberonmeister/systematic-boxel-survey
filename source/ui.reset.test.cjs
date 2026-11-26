@@ -26,8 +26,8 @@ const C=require('./model.js'),{createBridge}=require('./bridge.js'),{createStore
   const state=await page.evaluate(()=>SurveyUI.getState());assert.deepEqual(state.surveys,[]);assert.deepEqual(state.options,{autoCopy:true,autoPlot:false,autoIterate:false,overlay:false,clipboardMode:'auto'});
   const saved=await page.evaluate(async()=>await SurveyBridge.createBridge(Elite).load());assert.deepEqual(saved.surveys,[]);
   const download=await page.evaluate(()=>__downloads[0]);assert.match(download.name,/before-reset/);assert.equal(download.data.workspace.surveys[0].boxes[0].end,9);
-  page.once('dialog',d=>d.accept());await page.locator('#importFile').setInputFiles({name:'reset-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(download.data))});
-  await page.getByText('Backup restored. Automatic plotting is off.',{exact:true}).waitFor();
+  await page.locator('#importFile').setInputFiles({name:'reset-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(download.data))});
+  await page.getByRole('button',{name:'Restore backup',exact:true}).click();await page.getByText('Restored 1 survey and 0 saved anchor lists.',{exact:true}).waitFor();
   const restored=await page.evaluate(()=>SurveyUI.getState());assert.equal(restored.surveys[0].boxes[0].end,9);assert.equal(restored.surveys[0].boxes[0].cursor,2);assert.equal(restored.surveys[0].boxes[0].records[1].journal.visited,true);
   assert.equal(restored.options.autoPlot,false);assert.deepEqual(errors,[]);
   console.log('PASS: reset cancellation, failed-backup protection, atomic defaults, preserved recovery download, and restore of bounds/cursor/progress.');

@@ -1,4 +1,8 @@
-# Systematic Boxel Survey changes — 1.0.10
+# Systematic Boxel Survey changes — 1.0.11
+
+## 1.0.11 — restore PC backups on another computer
+
+The import used a browser confirmation that JACoB’s saved-tab frame suppresses. A valid file could be selected and silently discarded. The tab now shows the file’s survey and saved-anchor-list counts, a replacement warning, and explicit Restore backup and Cancel buttons. It saves the restored selection before switching views. Existing exports and reset backups are supported.
 
 ## 1.0.10 — JACoB native clipboard, optional helper
 

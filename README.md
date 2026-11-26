@@ -2,7 +2,7 @@
 
 A [JACoB](https://github.com/pseudo6626/JACoB) extension for systematic exploration in **Elite Dangerous**. Choose a survey volume and its mass classes, check public catalogues, and work through procedural system sequences with persistent progress.
 
-**Current version: 1.0.10.** Import the ready-made HTML tab; no build is required to use it.
+**Current version: 1.0.11.** Import the ready-made HTML tab; no build is required to use it.
 
 ## What it does
 

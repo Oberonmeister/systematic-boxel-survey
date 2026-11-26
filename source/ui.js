@@ -7,6 +7,7 @@ let app=defaults(),bridge=supported?SurveyBridge.createBridge(Elite,activity):nu
 let routeRows=[],busy=false,stop=false,saveError=false,fatal=false,journalReady=false,replaying=false,plotting=false,renderTimer=null,saveTimer=null,boundsPage=0,boxPage=0,tablePage=null;
 let targetGeneration=0,pendingTarget=null,saveNotice='',clipboardNotice='';
 const logs=[],pendingEvents=[];
+let importCandidate=null,restoring=false,importRead=0;
 function active(){return app.surveys.find(s=>s.id===app.activeId);}
 function draft(){return app.draft||(app.draft={source:{type:'single',text:''},anchorMass:'d',anchors:[],ignored:[],selected:0,levels:['d','c'],extraParents:[]});}
 function activity(text){$('#activity').textContent=text;}
@@ -16,7 +17,7 @@ function changed(){scheduleSave();scheduleRender();}
 function scheduleRender(){if(resetting)return;clearTimeout(renderTimer);renderTimer=setTimeout(()=>{const el=document.activeElement;if(!el?.matches('textarea,input[type=text],input[type=number],input[type=password]'))render();},180);}
 // Do not rebuild every control on focusout: that can detach a newly pressed
 // button before its click event, and clear a helper connection being entered.
-function scheduleSave(){if(resetting)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>save().catch(e=>message(e.message,'error')),300);}
+function scheduleSave(){if(resetting||restoring)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{saveTimer=null;save().catch(e=>message(e.message,'error'));},300);}
 async function save(){
  if(!bridge||fatal)return;try{const bytes=await bridge.save(app);if(saveError&&$('#toast').textContent===saveNotice)message('');saveError=false;saveNotice='';$('#connection').textContent=`Saved · ${Math.ceil(bytes/1024)} KB`;return true;}catch(e){saveError=true;saveNotice=e.message;stop=true;$('#connection').textContent='Not saved';throw e;}
 }
@@ -153,7 +154,7 @@ async function runChecks(mode){
 }
 function onJournal(e,history=false){
  if(resetting||fatal)return;
- if(replaying&&!history){pendingEvents.push(e);return;}
+ if((restoring||replaying)&&!history){pendingEvents.push(e);return;}
  if(!['FSDJump','Location','CarrierJump','FSSDiscoveryScan','FSSAllBodiesFound','Scan','SAAScanComplete'].includes(e.event))return;
  if(!history)journalReady=true;
  for(const s of app.surveys){const at=C.applyJournal(s,e);if(!at)continue;
@@ -272,7 +273,82 @@ $('#reset').onclick=async()=>{
  }catch(e){message('Reset failed; the previous survey was kept. '+e.message,'error');}
  finally{resetting=false;render();}
 };
-$('#import').onclick=()=>$('#importFile').click();$('#importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>50000000)throw Error('Backup is too large.');const loaded=await SurveyBridge.importBackup(JSON.parse(await file.text()));if(!confirm('Replace the currently loaded survey workspace with this backup?'))return;stop=true;bridge?.stopPlot();loaded.options={autoCopy:true,autoIterate:false,overlay:false,...loaded.options,autoPlot:false};C.restoreAnchorLists(loaded);const old=app;app=loaded;fatal=false;try{await save();}catch(e){app=old;throw e;}applyClipboardMode();app.ui={step:app.activeId?3:0};render();message('Backup restored. Automatic plotting is off.','success');}catch(err){message(err.message,'error');}finally{e.target.value='';}};
+const review = $('#importReview');
+function backupCounts(workspace) {
+ const count = (n, label) => n + ' ' + label + (n === 1 ? '' : 's');
+ return count(workspace.surveys.length, 'survey') + ' and ' + count(workspace.anchorLists?.length || 0, 'saved anchor list');
+}
+$('#import').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async event => {
+ const file = event.target.files[0];
+ event.target.value = '';
+ const generation = ++importRead;
+ if (!file) return;
+ try {
+  if (file.size > 50000000) throw Error('Backup is too large.');
+  const loaded = await SurveyBridge.importBackup(JSON.parse(await file.text()));
+  if (generation !== importRead) return;
+  C.restoreAnchorLists(loaded);
+  loaded.activeId ||= loaded.surveys[0]?.id || null;
+  loaded.options = {...defaults().options, ...loaded.options, autoPlot:false};
+  loaded.ui = {step:loaded.activeId ? 3 : 0};
+  importCandidate = loaded;
+  $('#importSummary').textContent = file.name + ' contains ' + backupCounts(loaded) + '.';
+  $('#importDestination').textContent = 'Restoring replaces the current workspace (' + backupCounts(app) + ').' +
+   (bridge ? '' : ' This is an offline preview. Open the saved JACoB tab to keep imported surveys.');
+  $('#importProblem').textContent = '';
+  review.showModal();
+ } catch (err) {
+  message('Could not open backup. ' + err.message, 'error');
+ }
+};
+$('#cancelImport').onclick = () => review.close();
+review.oncancel = event => { if (restoring) event.preventDefault(); };
+review.onclose = () => { importCandidate = null; };
+$('#restoreImport').onclick = async () => {
+ const loaded = importCandidate;
+ if (!loaded || restoring) return;
+ if (busy || replaying || plotting || resetting) {
+  $('#importProblem').textContent = 'Survey work is still running. Wait for it to finish, then click Restore backup.';
+  return;
+ }
+ restoring = true;
+ $('#restoreImport').disabled = $('#cancelImport').disabled = true;
+ const wasFatal = fatal;
+ const hadPendingSave = saveTimer !== null;
+ try {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  // The host serializes saves. Commit the candidate before showing it as the live workspace.
+  if (bridge) {
+   const bytes = await bridge.save(loaded);
+   $('#connection').textContent = 'Saved · ' + Math.ceil(bytes/1024) + ' KB';
+  }
+  app = loaded;
+  applyClipboardMode();
+  fatal = saveError = stop = false;
+  saveNotice = clipboardNotice = '';
+  pendingTarget = null;
+  targetGeneration++;
+  boundsPage = boxPage = 0;
+  tablePage = null;
+  logs.length = 0;
+  activity('');
+  review.close();
+  render();
+  if (active()) updateOverlay(false);
+  else if (bridge) await bridge.overlay(null,false).catch(() => {});
+  message('Restored ' + backupCounts(app) + (bridge ? '.' : ' for this preview only.'), 'success');
+  if (wasFatal && bridge) location.reload();
+ } catch (err) {
+  $('#importProblem').textContent = 'Restore failed. ' + err.message;
+ } finally {
+  restoring = false;
+  if (hadPendingSave && app !== loaded && !fatal) scheduleSave();
+  $('#restoreImport').disabled = $('#cancelImport').disabled = false;
+  while (pendingEvents.length) onJournal(pendingEvents.shift());
+ }
+};
 try{
  if(bridge){app=await bridge.load();if(C.restoreAnchorLists(app))scheduleSave();app.ui=app.ui||{step:app.activeId?3:0};app.options={autoCopy:true,autoIterate:false,overlay:false,...app.options,autoPlot:false};applyClipboardMode();await bridge.refreshClipboard();$('#connection').textContent='JACoB connected';
   try{routeRows=await bridge.route();}catch(e){log('Route unavailable: '+e.message);}
