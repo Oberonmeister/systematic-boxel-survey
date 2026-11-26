@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--bg:#0a1016;--card:#111c25;--line:#2b3e4c;--text:#e5eef3;--muted:#a0b3bf;--accent:#edb66c;--good:#72d5bd;--bad:#f69b9b;--blue:#85baff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#172735;color:var(--text);border-radius:7px;padding:8px 13px;min-height:38px}button:hover{border-color:var(--accent);background:#203343}button:disabled{opacity:.45;cursor:default}.primary{background:var(--accent);border-color:var(--accent);color:#19130c;font-weight:650}.primary:hover{background:#f3c787;color:#19130c}.small{font-size:12px;padding:4px 9px;min-height:29px}.quiet{background:transparent}input,select,textarea{background:#0b151e;border:1px solid #3a5060;border-radius:6px;color:var(--text);padding:9px;max-width:100%}textarea{width:100%;min-height:138px;resize:vertical}input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0}input[type=number]{width:110px}input[type=text]{width:100%}label{display:block}label.inline{display:inline-flex;align-items:center;gap:3px}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.4px}h2{font-size:21px;margin-bottom:8px}h3{font-size:15px;margin-bottom:9px}p{margin:8px 0;color:var(--muted)}small,.muted{color:var(--muted)}small{font-size:12px}.shell{max-width:1280px;margin:auto;padding:26px 28px 70px}.mast{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:24px}.eyebrow{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--accent);font-weight:700}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.spacer{flex:1}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.6fr);gap:18px}.grid>.card{margin-bottom:0}.stack>*+*{margin-top:14px}.steps{display:flex;gap:10px;list-style:none;padding:0;margin:0 0 24px}.steps li{flex:1;padding:9px 12px;border-top:2px solid var(--line);color:var(--muted);font-size:13px}.steps .active{border-color:var(--accent);color:var(--text)}.pill{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;display:inline-block}.good{color:var(--good)}.warn{color:var(--accent)}.bad{color:var(--bad)}.notice{padding:12px 15px;border:1px solid #655239;border-radius:8px;background:#211d17;color:#ecd6b8;margin:12px 0}.notice.error{border-color:#824747;color:#ffc3c3;background:#271b20}.notice.success{border-color:#346e61;color:#b0e8da;background:#102721}.mono{font-family:ui-monospace,Consolas,monospace}.target{font-size:25px;overflow-wrap:anywhere;margin:10px 0 5px;letter-spacing:-.5px}.targetCard{border-top:3px solid var(--accent)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.stat strong{display:block;font-size:25px;font-weight:600}.stat small{display:block}.progress{height:5px;border-radius:4px;background:#273744;overflow:hidden;margin:15px 0}.progress span{display:block;height:100%;background:var(--good)}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th{color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.5px;text-transform:uppercase}th,td{padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}td:first-child,th:first-child{padding-left:0}td:last-child,th:last-child{padding-right:0}.tableWrap{overflow:auto}tr.active{background:#22313b}.layer{border:1px solid var(--line);border-radius:8px;margin-top:10px;padding:13px}.layer .mass{font-size:20px;font-weight:600;min-width:25px}.layer details{margin-top:7px}.layer summary{font-size:12px;color:var(--muted);cursor:pointer}.miniList{max-height:260px;overflow:auto;padding-top:9px}.miniList .row{padding:5px 0}.footer{display:flex;justify-content:space-between;gap:12px;margin-top:20px}.field{margin-bottom:15px}.field>span{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.count{color:var(--accent);font-size:19px}.catalogue{padding:10px;border-radius:7px;border:1px solid var(--line);flex:1;min-width:160px}.catalogue strong{display:block}.catalogue small{display:block}.tree{padding-left:15px;border-left:1px solid #4a6070;margin:12px 0}.tree .row{padding:6px 0}.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.activity{font-size:12px;color:var(--muted);min-height:23px;margin-bottom:10px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}a{color:var(--blue)}details>summary{cursor:pointer}#toast:empty{display:none}.empty{padding:26px 0;color:var(--muted)}.wrap{overflow-wrap:anywhere}.sourceRadio{padding:10px 12px;border:1px solid var(--line);border-radius:7px}.boundsInput{width:110px!important}.boundName{min-width:230px}#importFile{display:none}.checkLine{margin:10px 0}.log{white-space:pre-wrap;max-height:160px;overflow:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:var(--muted)}
 .confirmationHint{display:block;margin-top:8px}.sequenceRows{max-height:430px;overflow:auto}.sequenceRows td small{display:block}.sequenceRows thead{position:sticky;top:0;background:var(--card);z-index:1}
 @media(max-width:800px){.shell{padding:18px 14px 45px}.grid{grid-template-columns:1fr}.mast{align-items:flex-start}.steps{gap:3px}.steps li{font-size:11px;padding:8px 4px}.stats{grid-template-columns:repeat(2,1fr)}.card{padding:16px}.target{font-size:21px}.mast .toolbar{justify-content:flex-end}th,td{padding:9px 6px}}
-</style></head><body><main class="shell"><header class="mast"><div><div class="eyebrow">JACoB extension · 1.0.11</div><h1>Systematic Boxel Survey</h1><p>Choose a scope. Work through every sequence.</p></div><div class="toolbar"><span id="connection" class="pill">Connecting…</span><button id="export" class="small quiet">Export backup</button><button id="import" class="small quiet">Import backup</button><button id="reset" class="small quiet">Reset tab to defaults</button></div></header><div id="toast" role="status" aria-live="polite"></div><div id="activity" class="activity" aria-live="polite"></div><div id="app"></div><input id="clipboardFile" type="file" accept=".json,application/json" hidden><input id="importFile" type="file" accept=".json,application/json"><dialog id="importReview" aria-labelledby="importTitle" style="max-width:min(32rem,90vw);padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)">
+</style></head><body><main class="shell"><header class="mast"><div><div class="eyebrow">JACoB extension · 1.0.12</div><h1>Systematic Boxel Survey</h1><p>Choose a scope. Work through every sequence.</p></div><div class="toolbar"><span id="connection" class="pill">Connecting…</span><button id="export" class="small quiet">Export backup</button><button id="import" class="small quiet">Import backup</button><button id="reset" class="small quiet">Reset tab to defaults</button></div></header><div id="toast" role="status" aria-live="polite"></div><div id="activity" class="activity" aria-live="polite"></div><div id="app"></div><input id="clipboardFile" type="file" accept=".json,application/json" hidden><input id="importFile" type="file" accept=".json,application/json"><dialog id="importReview" aria-labelledby="importTitle" style="max-width:min(32rem,90vw);padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)">
 <h2 id="importTitle">Restore survey backup?</h2>
 <p id="importSummary"></p><p id="importDestination"></p>
 <p id="importProblem" class="bad" role="alert"></p>
@@ -389,8 +389,11 @@ function createBridge(Elite,notify=()=>{}){
   if(typeof res.body==='string'&&res.body.trim())return JSON.parse(res.body.replace(/("(?:id64|SystemAddress)"\s*:\s*)(\d+)/g,'$1"$2"'));
   if(res.json!==undefined)return res.json;throw Error('Catalogue response contained no JSON data.');
  }
+ function fetchResponse(url,provider,options={}){
+  return serial(()=>Elite.net.fetchQueued(url,{method:'GET',headers:{Accept:'application/json'},group:`survey:${provider}`,minIntervalMs:600,retry:0,cacheTtlMs:60000,...options}));
+ }
  async function fetchJSON(url,provider,options={}){
-  const r=await serial(()=>Elite.net.fetchQueued(url,{method:'GET',headers:{Accept:'application/json'},group:`survey:${provider}`,minIntervalMs:600,retry:0,cacheTtlMs:60000,...options}));
+  const r=await fetchResponse(url,provider,options);
   if(r.status===404)return null;return json(r);
  }
  async function load(){
@@ -478,14 +481,22 @@ function createBridge(Elite,notify=()=>{}){
    if(p&&(!a||p.mass!==a.mass||p.seq!==a.seq))throw Error('Alternate catalogue name disagrees with its system address.');
   }
  }
+ async function spanshRecord(id){
+  if(idHelpersAvailable&&Elite.catalog?.system?.get){
+   try{const res=await serial(()=>Elite.catalog.system.get({id64:id,provider:'spansh',detail:'full'}));return res.found?res.record:null;}
+   catch(e){if(!rejectedValidID(e,id))throw e;}
+  }
+  const res=await fetchJSON('https://spansh.co.uk/api/system/'+id,'spansh');return res===null?null:res.record;
+ }
  async function spansh(s,i,seq){
   const b=C.boxAt(s,i),r=C.recordAt(s,i,seq),name=C.systemName(b,seq);let id=r.id64||await sequenceAddress(s,i,seq);
+  let exact;
   if(!id){
    // Search ranks broad name matches. Inspect one relevance-ranked page only;
    // alphabetic sorting and pagination cannot establish exact-name absence.
    const found=await fetchJSON('https://spansh.co.uk/api/systems/search','spansh',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:{filters:{name:{value:name}},size:10,page:0}});
    if(!found||!Array.isArray(found.results))throw Error('Spansh search response was not recognised.');
-   const rows=found.results.slice(0,10),exact=rows.find(x=>C.norm(x.name)===C.norm(name));
+   const rows=found.results.slice(0,10);exact=rows.find(x=>C.norm(x.name)===C.norm(name));
    if(exact){id=C.safeId(exact.id64);if(!id)throw Error('Spansh exact match did not provide a safe system address.');}
    if(!id){
     // A listed sibling supplies address bits, not evidence that our target
@@ -500,16 +511,35 @@ function createBridge(Elite,notify=()=>{}){
    if(!id)return{state:'unknown',quality:'No exact match in top 10',searchLimited:true,checked:new Date().toISOString()};
   }
   if(!id)throw Error('Spansh did not provide an exact system address.');
-  let raw;
-  if(idHelpersAvailable&&Elite.catalog?.system?.get){
-   try{const res=await serial(()=>Elite.catalog.system.get({id64:id,provider:'spansh',detail:'full'}));if(!res.found)return{state:'absent',checked:new Date().toISOString()};raw=res.record;}
-   catch(e){if(!rejectedValidID(e,id))throw e;}
+  const dumpURL='https://spansh.co.uk/api/dump/'+id;
+  let raw,dump;
+  try{raw=await spanshRecord(id);}
+  catch(e){
+   if(!/^(?:Catalogue returned|Spansh system lookup returned) HTTP 500\.?$/i.test(e.message))throw e;
+   // /system can return 500 for an unlisted address. /dump identifies the
+   // missing ID explicitly. A generic 404 or another failure is inconclusive.
+   const response=await fetchResponse(dumpURL,'spansh');
+   if(response.status===404){
+    let message=response.json?.error;
+    if(response.body){try{message=JSON.parse(response.body).error;}catch{message=null;}}
+    if(message!=='Could not find record with id64 '+id)throw e;
+    raw=exact||null;dump=null;
+   }else{
+    dump=json(response);raw=dump?.system;
+    if(!raw?.name||C.safeId(raw.id64)!==id)throw Error('Spansh scan record did not confirm the requested system address.');
+   }
   }
-  if(!idHelpersAvailable||!Elite.catalog?.system?.get){const res=await fetchJSON('https://spansh.co.uk/api/system/'+id,'spansh');if(!res)return{state:'absent',checked:new Date().toISOString()};raw=res.record;}
+  if(raw===null)return{state:'absent',checked:new Date().toISOString()};
   if(!raw||!raw.name)throw Error('Spansh system record was not recognised.');
   verifyIdentity(raw,id,name);
   r.id64=id;r.alias=raw.name;C.metadata(s,i).referenceId=id;
-  const dump=await fetchJSON('https://spansh.co.uk/api/dump/'+id,'spansh');
+  if(dump===undefined){
+   try{dump=await fetchJSON(dumpURL,'spansh');}
+   catch(e){
+    const presence={...C.catalogueStatus({...raw,id64:id}),complete:false,quality:'Present; scan details unavailable',needsDetails:true,error:e.message};
+    throw Object.assign(new Error(e.message),{code:e.code,spanshPresence:presence});
+   }
+  }
   if(!dump?.system)return{...C.catalogueStatus({...raw,id64:id}),complete:false,quality:'Body detail unavailable'};
   verifyIdentity(dump.system,id,raw.name);
   // Trust the requested system address; preserve the original expected denominator.
@@ -568,7 +598,7 @@ function createBridge(Elite,notify=()=>{}){
    }
    const renamed=[];
    if(s.policy.providers.includes('spansh'))for(const seq of chunk){if(stopped())break;const r=C.recordAt(s,i,seq);if(!r||fresh(r,'spansh'))continue;const before=r.alias||C.systemName(C.boxAt(s,i),seq);
-    notify(`Checking Spansh · ${C.systemName(C.boxAt(s,i),seq)}`);try{r.catalogues.spansh=await spansh(s,i,seq); }catch(e){r.catalogues.spansh=error(e);updated();
+    notify(`Checking Spansh · ${C.systemName(C.boxAt(s,i),seq)}`);try{r.catalogues.spansh=await spansh(s,i,seq); }catch(e){r.catalogues.spansh=e.spanshPresence||error(e);updated();
      if((e.code==='TIMEOUT'||/timed? ?out|HTTP 5[0-9][0-9]/i.test(e.message||''))&&seq!==sequences.at(-1))throw Error('Spansh is not responding reliably. Batch paused; completed results are retained. Retry Check target later.');
     }finally{if(r.alias&&C.norm(r.alias)!==C.norm(before)&&!(r.catalogues.edsm?.state==='present'&&r.catalogues.edsm.id64===r.id64)){
      renamed.push(seq);if(s.policy.providers.includes('edsm'))r.catalogues.edsm={state:'unknown',quality:'Alternate name resolved; EDSM recheck pending',checked:new Date().toISOString()};

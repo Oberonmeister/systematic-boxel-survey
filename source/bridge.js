@@ -46,8 +46,11 @@ function createBridge(Elite,notify=()=>{}){
   if(typeof res.body==='string'&&res.body.trim())return JSON.parse(res.body.replace(/("(?:id64|SystemAddress)"\s*:\s*)(\d+)/g,'$1"$2"'));
   if(res.json!==undefined)return res.json;throw Error('Catalogue response contained no JSON data.');
  }
+ function fetchResponse(url,provider,options={}){
+  return serial(()=>Elite.net.fetchQueued(url,{method:'GET',headers:{Accept:'application/json'},group:`survey:${provider}`,minIntervalMs:600,retry:0,cacheTtlMs:60000,...options}));
+ }
  async function fetchJSON(url,provider,options={}){
-  const r=await serial(()=>Elite.net.fetchQueued(url,{method:'GET',headers:{Accept:'application/json'},group:`survey:${provider}`,minIntervalMs:600,retry:0,cacheTtlMs:60000,...options}));
+  const r=await fetchResponse(url,provider,options);
   if(r.status===404)return null;return json(r);
  }
  async function load(){
@@ -135,14 +138,22 @@ function createBridge(Elite,notify=()=>{}){
    if(p&&(!a||p.mass!==a.mass||p.seq!==a.seq))throw Error('Alternate catalogue name disagrees with its system address.');
   }
  }
+ async function spanshRecord(id){
+  if(idHelpersAvailable&&Elite.catalog?.system?.get){
+   try{const res=await serial(()=>Elite.catalog.system.get({id64:id,provider:'spansh',detail:'full'}));return res.found?res.record:null;}
+   catch(e){if(!rejectedValidID(e,id))throw e;}
+  }
+  const res=await fetchJSON('https://spansh.co.uk/api/system/'+id,'spansh');return res===null?null:res.record;
+ }
  async function spansh(s,i,seq){
   const b=C.boxAt(s,i),r=C.recordAt(s,i,seq),name=C.systemName(b,seq);let id=r.id64||await sequenceAddress(s,i,seq);
+  let exact;
   if(!id){
    // Search ranks broad name matches. Inspect one relevance-ranked page only;
    // alphabetic sorting and pagination cannot establish exact-name absence.
    const found=await fetchJSON('https://spansh.co.uk/api/systems/search','spansh',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:{filters:{name:{value:name}},size:10,page:0}});
    if(!found||!Array.isArray(found.results))throw Error('Spansh search response was not recognised.');
-   const rows=found.results.slice(0,10),exact=rows.find(x=>C.norm(x.name)===C.norm(name));
+   const rows=found.results.slice(0,10);exact=rows.find(x=>C.norm(x.name)===C.norm(name));
    if(exact){id=C.safeId(exact.id64);if(!id)throw Error('Spansh exact match did not provide a safe system address.');}
    if(!id){
     // A listed sibling supplies address bits, not evidence that our target
@@ -157,16 +168,35 @@ function createBridge(Elite,notify=()=>{}){
    if(!id)return{state:'unknown',quality:'No exact match in top 10',searchLimited:true,checked:new Date().toISOString()};
   }
   if(!id)throw Error('Spansh did not provide an exact system address.');
-  let raw;
-  if(idHelpersAvailable&&Elite.catalog?.system?.get){
-   try{const res=await serial(()=>Elite.catalog.system.get({id64:id,provider:'spansh',detail:'full'}));if(!res.found)return{state:'absent',checked:new Date().toISOString()};raw=res.record;}
-   catch(e){if(!rejectedValidID(e,id))throw e;}
+  const dumpURL='https://spansh.co.uk/api/dump/'+id;
+  let raw,dump;
+  try{raw=await spanshRecord(id);}
+  catch(e){
+   if(!/^(?:Catalogue returned|Spansh system lookup returned) HTTP 500\.?$/i.test(e.message))throw e;
+   // /system can return 500 for an unlisted address. /dump identifies the
+   // missing ID explicitly. A generic 404 or another failure is inconclusive.
+   const response=await fetchResponse(dumpURL,'spansh');
+   if(response.status===404){
+    let message=response.json?.error;
+    if(response.body){try{message=JSON.parse(response.body).error;}catch{message=null;}}
+    if(message!=='Could not find record with id64 '+id)throw e;
+    raw=exact||null;dump=null;
+   }else{
+    dump=json(response);raw=dump?.system;
+    if(!raw?.name||C.safeId(raw.id64)!==id)throw Error('Spansh scan record did not confirm the requested system address.');
+   }
   }
-  if(!idHelpersAvailable||!Elite.catalog?.system?.get){const res=await fetchJSON('https://spansh.co.uk/api/system/'+id,'spansh');if(!res)return{state:'absent',checked:new Date().toISOString()};raw=res.record;}
+  if(raw===null)return{state:'absent',checked:new Date().toISOString()};
   if(!raw||!raw.name)throw Error('Spansh system record was not recognised.');
   verifyIdentity(raw,id,name);
   r.id64=id;r.alias=raw.name;C.metadata(s,i).referenceId=id;
-  const dump=await fetchJSON('https://spansh.co.uk/api/dump/'+id,'spansh');
+  if(dump===undefined){
+   try{dump=await fetchJSON(dumpURL,'spansh');}
+   catch(e){
+    const presence={...C.catalogueStatus({...raw,id64:id}),complete:false,quality:'Present; scan details unavailable',needsDetails:true,error:e.message};
+    throw Object.assign(new Error(e.message),{code:e.code,spanshPresence:presence});
+   }
+  }
   if(!dump?.system)return{...C.catalogueStatus({...raw,id64:id}),complete:false,quality:'Body detail unavailable'};
   verifyIdentity(dump.system,id,raw.name);
   // Trust the requested system address; preserve the original expected denominator.
@@ -225,7 +255,7 @@ function createBridge(Elite,notify=()=>{}){
    }
    const renamed=[];
    if(s.policy.providers.includes('spansh'))for(const seq of chunk){if(stopped())break;const r=C.recordAt(s,i,seq);if(!r||fresh(r,'spansh'))continue;const before=r.alias||C.systemName(C.boxAt(s,i),seq);
-    notify(`Checking Spansh · ${C.systemName(C.boxAt(s,i),seq)}`);try{r.catalogues.spansh=await spansh(s,i,seq); }catch(e){r.catalogues.spansh=error(e);updated();
+    notify(`Checking Spansh · ${C.systemName(C.boxAt(s,i),seq)}`);try{r.catalogues.spansh=await spansh(s,i,seq); }catch(e){r.catalogues.spansh=e.spanshPresence||error(e);updated();
      if((e.code==='TIMEOUT'||/timed? ?out|HTTP 5[0-9][0-9]/i.test(e.message||''))&&seq!==sequences.at(-1))throw Error('Spansh is not responding reliably. Batch paused; completed results are retained. Retry Check target later.');
     }finally{if(r.alias&&C.norm(r.alias)!==C.norm(before)&&!(r.catalogues.edsm?.state==='present'&&r.catalogues.edsm.id64===r.id64)){
      renamed.push(seq);if(s.policy.providers.includes('edsm'))r.catalogues.edsm={state:'unknown',quality:'Alternate name resolved; EDSM recheck pending',checked:new Date().toISOString()};

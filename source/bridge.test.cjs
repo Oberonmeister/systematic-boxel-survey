@@ -72,6 +72,35 @@ test('a search miss can be resolved after the first journal address arrives',asy
 test('malformed successful Spansh search remains an error',async()=>{
  const s=make();s.policy.providers=['spansh'];await createBridge(host(()=>({status:200,json:{count:0}})).sdk).check(s,0,[0]);assert.equal(C.recordAt(s,0,0).catalogues.spansh.state,'error');
 });
+test('Spansh address lookup 500 followed by an address-specific missing dump lets the batch continue',async()=>{
+ for(const native of [false,true]){
+  const s=make(),ids=['11014227923','45373966291'];s.policy.providers=['spansh'];C.metadata(s,0).referenceId=ids[0];
+  const h=host(url=>{
+   if(url.includes('/system/'))return{status:500,body:'{"error":"Internal Server Error"}'};
+   const id=url.split('/').at(-1);
+   if(id===ids[0])return{status:404,body:JSON.stringify({error:'Could not find record with id64 '+id})};
+   return{status:200,json:{system:{name:C.systemName(s.anchor,1),id64:id}}};
+  });
+  if(native)h.sdk.catalog={system:{get:async()=>{throw Error('spansh system lookup returned HTTP 500');}}};
+  await createBridge(h.sdk).check(s,0,[0,1]);
+  assert.equal(C.recordAt(s,0,0).catalogues.spansh.state,'absent');assert.equal(C.metadata(s,0).end,null);
+  assert.equal(C.recordAt(s,0,1).catalogues.spansh.state,'present');
+  assert.equal(h.calls.filter(c=>c.url.includes('/dump/')).length,2);
+ }
+});
+test('an ambiguous or mismatched dump after a Spansh 500 stays unresolved',async()=>{
+ for(const response of [{status:404,body:'Not found'},{status:404,json:{error:'Could not find record with id64 1'}},{status:500},{status:200,json:{system:{name:'Other',id64:'1'}}}]){
+  const s=make();s.policy.providers=['spansh'];C.recordAt(s,0,0).id64='11014227923';
+  const h=host(url=>url.includes('/dump/')?response:{status:500});await createBridge(h.sdk).check(s,0,[0]);
+  assert.equal(C.recordAt(s,0,0).catalogues.spansh.state,'error');assert.equal(h.calls.length,2);
+ }
+});
+test('a verified system keeps its presence when the scan endpoint fails',async()=>{
+ const s=make(),name=C.systemName(s.anchor,0),id='11014227923';s.policy.providers=['spansh'];C.recordAt(s,0,0).id64=id;
+ const h=host(url=>url.includes('/dump/')?{status:500}:{status:200,json:{record:{name,id64:id}}});
+ await createBridge(h.sdk).check(s,0,[0]);const status=C.recordAt(s,0,0).catalogues.spansh;
+ assert.equal(status.state,'present');assert.equal(status.complete,false);assert.equal(status.needsDetails,true);assert.match(status.error,/500/);
+});
 test('raw API ID64 is preserved past Number.MAX_SAFE_INTEGER',async()=>{
  const h=host(()=>({status:200,body:'{"id64":9007199254740993,"name":"Test"}'}));assert.equal((await createBridge(h.sdk).fetchJSON('https://spansh.co.uk/test','spansh')).id64,'9007199254740993');
 });

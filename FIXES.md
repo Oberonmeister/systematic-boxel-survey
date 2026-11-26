@@ -1,4 +1,8 @@
-# Systematic Boxel Survey changes — 1.0.11
+# Systematic Boxel Survey changes — 1.0.12
+
+## 1.0.12 — check missing Spansh addresses
+
+An individual Spansh system lookup can return HTTP 500 for an address outside the catalogue. The survey now checks the scan endpoint once for that exact address. A response naming the missing address marks the entry absent and lets the sequence continue. A matching system record establishes presence. A second server failure leaves the lookup unresolved. When the initial lookup already confirmed presence, a failed scan-details request keeps the system marked present with its scan status unverified.
 
 ## 1.0.11 — restore PC backups on another computer
 
