@@ -50,7 +50,7 @@ Optional automatic GalMap plotting is experimental and off by default. Clipboard
 
 ## Documentation
 
-- [Illustrated OASIS / SRIGS exploration guide (PDF)](docs/OASIS_SRIGS_Boxel_Exploration_Guide.pdf) - guide 2.1 for extension 1.0.10; route/string input is the default workflow for project cartographers.
+- [Illustrated OASIS / SRIGS exploration guide (PDF)](docs/OASIS_SRIGS_Boxel_Exploration_Guide.pdf) - guide 2.2 for extension 1.1.0. Includes the highway route workflow, survey filters, permit locks and backup transfer.
 - [Detailed usage and installation guide](USAGE.md)
 - [Clipboard helper setup and removal](clipboard-helper/README.md)
 - [Version history](FIXES.md)
