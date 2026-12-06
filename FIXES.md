@@ -1,4 +1,8 @@
-# Systematic Boxel Survey changes — 1.0.12
+# Systematic Boxel Survey changes — 1.1.0
+
+## 1.1.0 — survey filters, progress and permit locks
+
+The survey picker defaults to work in progress. Choose Blocked, Completed, Parked or All to find older surveys. Both the picker and saved anchor lists show each survey’s progress. Reversible permit locks cover one system or one whole boxel, including open-ended sequences. Navigation skips locked targets and preserves personal records and catalogue evidence. Parking suspends automatic targeting. Both kinds of lock and parking are saved in backups.
 
 ## 1.0.12 — check missing Spansh addresses
 

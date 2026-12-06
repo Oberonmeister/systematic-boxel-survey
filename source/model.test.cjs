@@ -1,4 +1,29 @@
 const test=require('node:test'),assert=require('node:assert/strict'),C=require('./model.js');
+test('permit locks keep the original denominator, earned progress and independent suffix locks',()=>{
+ const s=make(['d']);C.setBound(s,0,39);
+ for(let seq=0;seq<38;seq++)C.recordAt(s,0,seq).manualCompletion=true;
+ C.recordAt(s,0,38).permitLocked=true;
+ assert.equal(C.surveyStats(s).status,'In progress');
+ const m=C.metadata(s,0);m.permitLocked=true;
+ const stats=C.surveyStats(s);
+ assert.deepEqual([stats.handled,stats.total,stats.percent,stats.status,stats.locked],[38,40,95,'Blocked',2]);
+ assert.equal(C.boxStats(s,0).complete,false);assert.equal(C.move(s,1),false);
+ assert.equal(Object.keys(m.records).length,39);
+ m.permitLocked=false;m.cursor=37;assert.ok(C.move(s,1));assert.equal(m.cursor,39);
+ C.recordAt(s,0,39).manualCompletion=true;assert.equal(C.surveyStats(s).status,'Blocked');
+ C.recordAt(s,0,38).manualCompletion=true;assert.equal(C.surveyStats(s).status,'Completed');
+});
+test('whole open-ended boxels and individually blocked sequences are skipped without hiding siblings',()=>{
+ const s=make();C.metadata(s,1).permitLocked=true;
+ C.setBound(s,2,0);C.recordAt(s,2,0).permitLocked=true;
+ C.setBound(s,0,2);C.recordAt(s,0,2).permitLocked=true;s.boxes[0].cursor=1;
+ assert.ok(C.advanceOnArrival(s,{i:0,seq:1},true));assert.equal(s.activeBox,3);
+ assert.equal(C.surveyStats(s).status,'In progress');
+ for(let i=0;i<C.scopeCount(s);i++)C.metadata(s,i).permitLocked=true;
+ const st=C.surveyStats(s);assert.equal(st.status,'Blocked');assert.equal(st.percent,null);assert.equal(st.openLocked,7);
+ s.parked=true;assert.equal(C.surveyStats(s).status,'Parked');assert.equal(C.advanceOnArrival(s,{i:3,seq:0},true),false);
+ delete s.parked;s.boxes[1].permitLocked=false;assert.equal(C.surveyStats(s).status,'In progress');
+});
 test('automatic boxel iteration requires an enabled option, a defined end and arrival in the active boxel',()=>{
  const make=()=>C.newSurvey({source:{},...C.deriveAnchors(['Pyurks OE-E d13-0'],'d'),selected:0,levels:['d','c'],extraParents:[]});
  const s=make();C.setBound(s,0,0);assert.equal(C.advanceOnArrival(s,{i:0,seq:0}),false);assert.equal(s.activeBox,0);

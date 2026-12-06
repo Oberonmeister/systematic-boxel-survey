@@ -24,5 +24,13 @@ const assert=require('node:assert/strict'),path=require('node:path'),C=require('
  await page.evaluate(name=>__subs.forEach(cb=>cb({event:'FSDJump',StarSystem:name,timestamp:'2026-10-14T20:01:00Z'})),nextName);await page.waitForFunction(()=>!SurveyUI.getBusy()&&SurveyUI.getState().surveys[0].activeBox===3);
  assert.equal(await page.locator('#autoIterate').isDisabled(),true);assert.equal(await page.locator('[data-action="checkBox"]').isDisabled(),true);
  const unboundedName=C.systemName(C.boxAt(s,3),0);await page.evaluate(name=>__subs.forEach(cb=>cb({event:'FSDJump',StarSystem:name,timestamp:'2026-10-14T20:02:00Z'})),unboundedName);await page.waitForFunction(()=>!SurveyUI.getBusy()&&SurveyUI.getState().surveys[0].boxes[3].cursor===1);assert.equal(await page.evaluate(()=>SurveyUI.getState().surveys[0].activeBox),3);
- assert.deepEqual(errors,[]);console.log('PASS: whole-boxel button uses bulk requests; opt-in bounded arrival iteration, excluded boxels, helper copying, late FSS attribution, history isolation, persistence and open-ended controls.');
+ const copiesBeforeLock=await page.evaluate(()=>__copies.length);
+ await page.locator('aside [data-lock-box="3"]').click();
+ await page.locator('[data-lock-box="4"]').click();
+ await page.evaluate(name=>__subs.forEach(cb=>cb({event:'FSDJump',StarSystem:name,timestamp:'2026-10-14T20:03:00Z'})),C.systemName(C.boxAt(s,3),1));
+ assert.equal(await page.evaluate(()=>__copies.length),copiesBeforeLock);
+ assert.equal(await page.evaluate(()=>SurveyUI.getState().surveys[0].boxes[3].cursor),1);
+ await page.locator('[data-action="iterate"]').click();
+ await page.waitForFunction(name=>!SurveyUI.getBusy()&&__copies.at(-1)===name,C.systemName(C.boxAt(s,5),0));
+ assert.deepEqual(errors,[]);console.log('PASS: bulk catalogue checks, bounded iteration, permit-locked boxels, clipboard targets, late scans, history isolation and persistence.');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

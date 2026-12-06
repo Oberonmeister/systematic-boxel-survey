@@ -422,7 +422,8 @@ function createBridge(Elite,notify=()=>{}){
  async function overlay(s,enabled){
   if(!enabled)return Elite.overlay.clear();const b=C.boxAt(s,s.activeBox),m=C.metadata(s,s.activeBox),st=C.boxStats(s,s.activeBox),overall=C.surveyStats(s),r=C.recordAt(s,s.activeBox,m.cursor,false);
   const progress=stats=>stats.total===null?`${stats.handled} handled; end unknown`:`${stats.handled}/${stats.total} (${stats.percent.toFixed(1)}%)`;
-  const sections=[`Total survey: ${progress(overall)}`,`Current boxel survey: ${b.prefix} - ${progress(st)}`,`Next: ${r?.alias||C.systemName(b,m.cursor)}`,...s.policy.providers.map(p=>{
+  const next=s.parked?'Survey parked':C.permitLocked(s,s.activeBox,m.cursor)?'Permit-locked':r?.alias||C.systemName(b,m.cursor);
+  const sections=[`Total survey: ${progress(overall)}`,`Current boxel survey: ${b.prefix} - ${progress(st)}`,`Next: ${next}`,...s.policy.providers.map(p=>{
    const c=r?.catalogues[p],who=p==='edsm'&&c?.state==='present'?r?.edsmDiscovery?.commander:'',date=C.catalogueTime(c?.latestBodyUpdate);
    return `${p==='edsm'?'EDSM':'Spansh'}: ${c?.state||'unchecked'}${who?' ['+who+']':''}${date?' · body update '+C.catalogueDateLabel(date):''}`;
   })];

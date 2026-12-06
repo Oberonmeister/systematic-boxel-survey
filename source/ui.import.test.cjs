@@ -20,11 +20,16 @@ async function openSavedTab(browser, seed = {}) {
       overlay: { clear: async () => {}, set: async () => {} }
     };
   }
-  await page.setContent('<iframe sandbox="allow-scripts allow-downloads"></iframe>');
   const html = fs.readFileSync(path.join(__dirname, '..', 'Systematic-Boxel-Survey.html'), 'utf8');
   const sdk = '<script>' + createStoreHost.toString() + ';(' + injectHost.toString() +
     ')(' + JSON.stringify(seed).replaceAll('<','\\u003c') + ');</script>';
-  await page.locator('iframe').evaluate((frame, source) => { frame.srcdoc = source; }, html.replace('<head>', () => '<head>' + sdk));
+  await page.route('http://survey.test/**', route => route.fulfill({
+    contentType:'text/html',
+    body:route.request().url().endsWith('/tab')
+      ? html.replace('<head>', () => '<head>' + sdk)
+      : '<iframe sandbox="allow-scripts allow-downloads" src="/tab"></iframe>'
+  }));
+  await page.goto('http://survey.test/');
   const frame = page.frames().find(f => f.parentFrame());
   await frame.waitForFunction(() => window.SurveyUI && !SurveyUI.getBusy());
   return frame;
@@ -72,6 +77,28 @@ async function openSavedTab(browser, seed = {}) {
     assert.equal(restored.anchorLists[0].name,'Highway');
     assert.equal(restored.surveys[1].boxes[0].end,12);
     assert.equal(restored.surveys[1].boxes[0].records[4].journal.visited,true);
+    await reopened.locator('.targetCard [data-lock-system="0"]').click();
+    await reopened.waitForFunction(()=>!SurveyUI.getBusy()&&SurveyUI.getState().surveys[1].boxes[0].cursor===1);
+    await reopened.locator('aside [data-lock-box="0"]').click();
+    assert.equal(await reopened.locator('#surveyFilter').inputValue(),'In progress');
+    assert.equal(await reopened.locator('#surveySelect option[value="'+surveys[1].id+'"]').count(),0);
+    await reopened.locator('#surveyFilter').selectOption('Blocked');
+    assert.match(await reopened.locator('#surveySelect option:checked').innerText(),/0\/13 · 0% · Blocked · 13 permit-locked/);
+    await reopened.locator('[data-action="parkSurvey"]').click();
+    await reopened.locator('#surveyFilter').selectOption('Parked');
+    assert.match(await reopened.locator('#surveySelect option:checked').innerText(),/Parked/);
+    await reopened.locator('#export').click();
+    const lockedBackup=await reopened.evaluate(()=>JSON.parse(window.exported));
+    const lockedWorkspace=await require('./bridge.js').importBackup(lockedBackup);
+    const lockedSurvey=lockedWorkspace.surveys[1];assert.equal(lockedSurvey.parked,true);
+    assert.equal(lockedSurvey.boxes[0].permitLocked,true);assert.equal(lockedSurvey.boxes[0].records[0].permitLocked,true);
+    await reopened.locator('[data-action="parkSurvey"]').click();
+    await reopened.locator('aside [data-lock-box="0"]').click();
+    await reopened.locator('#surveyFilter').selectOption('In progress');
+    assert.equal(await reopened.locator('#surveySelect').inputValue(),surveys[1].id);
+    assert.equal(await reopened.locator('.sequenceRows [data-lock-system="0"]').textContent(),'Clear system lock');
+    await reopened.locator('.sequenceRows [data-lock-system="0"]').click();
+    assert.equal(await reopened.locator('.sequenceRows [data-lock-system="0"]').textContent(),'Mark system permit-locked');
     console.log('PASS: cross-computer export, cancellation, failed restore, retry and saved-tab reopening in sandbox.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

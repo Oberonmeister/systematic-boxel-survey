@@ -239,26 +239,54 @@ function outcome(r,policy,now=Date.now()){
  return{handled:true,reason:'Complete in every enabled catalogue',kind:'catalogue'};
 }
 function boxStats(s,i){
- const m=s.boxes[i]||{end:null,records:{}},records=Object.values(m.records),states=records.map(r=>outcome(r,s.policy));
- const handled=states.filter(x=>x.handled).length,total=m.end===null?null:m.end+1;
- return{handled,total,processed:records.filter(r=>r.journal.visited||Object.keys(r.catalogues).length).length,attention:states.filter(x=>x.kind==='attention').length,complete:total!==null&&handled===total,percent:total===null?null:100*handled/total,highest:Object.keys(m.records).reduce((v,k)=>Math.max(v,Number(k)),-1)};
+ const m=s.boxes[i]||{end:null,records:{}},total=m.end===null?null:m.end+1;
+ let handled=0,locked=0,processed=0,attention=0,highest=-1;
+ for(const r of Object.values(m.records)){
+  const state=outcome(r,s.policy);
+  if(state.handled)handled++;
+  else if(m.permitLocked||r.permitLocked)locked++;
+  else if(state.kind==='attention')attention++;
+  if(r.journal.visited||Object.keys(r.catalogues).length)processed++;
+  highest=Math.max(highest,r.seq);
+ }
+ if(m.permitLocked&&total!==null)locked=total-handled;
+ const complete=total!==null&&handled===total;
+ const blocked=!complete&&(!!m.permitLocked||total!==null&&handled+locked===total);
+ return{handled,total,processed,attention,complete,blocked,locked,percent:total===null?null:100*handled/total,highest};
 }
 function surveyStats(s){
- const count=scopeCount(s)-s.excluded.length;let bounded=0,total=0,handled=0,processed=0,attention=0,complete=0,started=0;
- for(const key of Object.keys(s.boxes)){const i=Number(key);if(!isIncluded(s,i))continue;const st=boxStats(s,i);if(st.total!==null){bounded++;total+=st.total;}handled+=st.handled;processed+=st.processed;attention+=st.attention;complete+=Number(st.complete);started+=Number(st.processed>0);}
- const allBounded=bounded===count;return{count,bounded,total:allBounded?total:null,handled,processed,attention,complete,started,percent:allBounded&&total?100*handled/total:null};
+ const count=scopeCount(s)-s.excluded.length;let bounded=0,total=0,handled=0,processed=0,attention=0,complete=0,started=0,blocked=0,locked=0,openLocked=0;
+ for(const key of Object.keys(s.boxes)){const i=Number(key);if(!isIncluded(s,i))continue;const st=boxStats(s,i);if(st.total!==null){bounded++;total+=st.total;}handled+=st.handled;processed+=st.processed;attention+=st.attention;complete+=Number(st.complete);started+=Number(st.processed>0);blocked+=Number(st.blocked);locked+=st.locked;openLocked+=Number(st.blocked&&st.total===null);}
+ let status='In progress';
+ if(s.parked)status='Parked';
+ else if(complete===count)status='Completed';
+ else if(complete+blocked===count)status='Blocked';
+ const allBounded=bounded===count;return{count,bounded,total:allBounded?total:null,handled,processed,attention,complete,started,status,locked,openLocked,percent:allBounded&&total?100*handled/total:null};
 }
+function permitLocked(s,i,seq){const m=s.boxes[i];return !!(m?.permitLocked||m?.records[seq]?.permitLocked);}
 function move(s,direction){
+ if(s.boxes[s.activeBox]?.permitLocked)return false;
  const m=metadata(s,s.activeBox),b=boxAt(s,s.activeBox);let next=m.cursor+direction;
  while(next>=0&&next<=maxSuffix(b.mass)&&(m.end===null||next<=m.end)){
-  if(!outcome(recordAt(s,s.activeBox,next,false),s.policy).handled){m.cursor=next;return true;}next+=direction;
+  const r=m.records[next];if(!r?.permitLocked&&!outcome(r,s.policy).handled){m.cursor=next;return true;}next+=direction;
  }return false;
 }
-function iterateBoxel(s){for(let i=s.activeBox+1;i<scopeCount(s);i++)if(isIncluded(s,i)){s.activeBox=i;metadata(s,i);return true;}return false;}
+function iterateBoxel(s){
+ const count=scopeCount(s);
+ for(let i=s.activeBox+1;i<count;i++){
+  if(!isIncluded(s,i)||s.boxes[i]?.permitLocked||s.boxes[i]&&boxStats(s,i).blocked)continue;
+  s.activeBox=i;const m=metadata(s,i);
+  if(permitLocked(s,i,m.cursor)&&!move(s,1))move(s,-1);
+  return true;
+ }return false;
+}
 function advanceOnArrival(s,at,autoIterate=false){
- if(!at||at.i!==s.activeBox)return false;
+ if(!at||at.i!==s.activeBox||s.parked||permitLocked(s,at.i,at.seq))return false;
  const m=metadata(s,s.activeBox);
- if(autoIterate&&Number.isSafeInteger(m.end)&&at.seq===m.end)return iterateBoxel(s);
+ if(autoIterate&&Number.isSafeInteger(m.end)){
+  let last=m.end;while(last>at.seq&&m.records[last]?.permitLocked)last--;
+  if(at.seq===last)return iterateBoxel(s);
+ }
  return at.seq===m.cursor&&move(s,1);
 }
 function locateEvent(s,e){
@@ -315,6 +343,7 @@ function validateApp(app){
   if(new Set(app.anchorLists.map(x=>x.id)).size!==app.anchorLists.length)throw Error('Duplicate saved anchor-list identifiers.');
  }
  for(const s of app.surveys){if(!s.id||!Array.isArray(s.levels)||!s.levels.every(m=>MASSES.includes(m)&&m.length===1&&MASSES.indexOf(m)<=MASSES.indexOf(s.anchor?.mass))||!Array.isArray(s.excluded)||!s.boxes||!s.policy)throw Error('Invalid survey structure.');
+  if(s.parked!==undefined&&typeof s.parked!=='boolean')throw Error('Invalid parked survey setting.');
   if(!s.policy.providers?.every(p=>['edsm','spansh'].includes(p)))throw Error('Invalid catalogue provider.');
   if(!parseName(systemName(s.anchor,0))||!Number.isSafeInteger(s.activeBox)||!boxAt(s,s.activeBox))throw Error('Invalid anchor or active boxel.');
   if(!Array.isArray(s.anchors)||!s.source||!Array.isArray(s.extraParents)||new Set(s.levels).size!==s.levels.length)throw Error('Invalid scope snapshot.');
@@ -322,10 +351,12 @@ function validateApp(app){
   if(new Set(s.excluded).size!==s.excluded.length||s.excluded.some(i=>!Number.isSafeInteger(i)||i<0||i>=scopeCount(s))||s.excluded.length>=scopeCount(s))throw Error('Invalid excluded boxels.');
   if(!Number.isFinite(s.policy.staleDays)||s.policy.staleDays<0)throw Error('Invalid age policy.');
   for(const [key,m]of Object.entries(s.boxes)){const b=boxAt(s,Number(key));if(!b||!Number.isInteger(m.cursor)||m.cursor<0||m.cursor>maxSuffix(b.mass)||!(m.end===null||Number.isInteger(m.end)&&m.end>=0&&m.end<=maxSuffix(b.mass)))throw Error('Invalid boxel bounds or cursor.');
+   if(m.permitLocked!==undefined&&typeof m.permitLocked!=='boolean')throw Error('Invalid boxel permit lock.');
+   for(const r of Object.values(m.records||{}))if(r?.permitLocked!==undefined&&typeof r.permitLocked!=='boolean')throw Error('Invalid system permit lock.');
    for(const [seq,r]of Object.entries(m.records||{}))if(!Number.isSafeInteger(Number(seq))||Number(seq)<0||r.seq!==Number(seq)||!r.catalogues||!r.journal||m.end!==null&&Number(seq)>m.end)throw Error('Invalid system record.');
   }
  }if(app.activeId&&!app.surveys.some(s=>s.id===app.activeId))throw Error('The active survey is missing.');return app;
 }
-const api={MASSES,norm,clone,parseName,systemName,boxFromXYZ,ancestor,parents,descendant,inputNames,deriveAnchors,saveAnchorList,draftFromAnchorList,restoreAnchorLists,scopeSections,scopeCount,boxAt,boxIndex,isIncluded,metadata,newSurvey,setBound,recordAt,normalBody,beltName,localStatus,personalStatus,confirmFullScan,catalogueTime,catalogueDateLabel,catalogueStatus,safeId,addressParts,referenceAddress,addressAt,outcome,boxStats,surveyStats,move,iterateBoxel,advanceOnArrival,applyJournal,validateApp,maxSuffix};
+const api={MASSES,norm,clone,parseName,systemName,boxFromXYZ,ancestor,parents,descendant,inputNames,deriveAnchors,saveAnchorList,draftFromAnchorList,restoreAnchorLists,scopeSections,scopeCount,boxAt,boxIndex,isIncluded,metadata,newSurvey,setBound,recordAt,normalBody,beltName,localStatus,personalStatus,confirmFullScan,catalogueTime,catalogueDateLabel,catalogueStatus,safeId,addressParts,referenceAddress,addressAt,outcome,permitLocked,boxStats,surveyStats,move,iterateBoxel,advanceOnArrival,applyJournal,validateApp,maxSuffix};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SurveyCore=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

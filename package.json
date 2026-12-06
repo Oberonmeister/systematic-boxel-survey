@@ -1,6 +1,6 @@
 {
   "name": "systematic-boxel-survey",
-  "version": "1.0.12",
+  "version": "1.1.0",
   "private": true,
   "description": "Systematic Elite Dangerous boxel surveys as a JACoB extension",
   "scripts": {
